@@ -1,6 +1,10 @@
 # Formato Bello — Regolamento
 
-**Versione 0.9 — 2026-11-13.** Rimossa la regola dell’identità di colore.
+**Versione 0.12 — 2026-11-16.** Ogni bomba e ogni classica nella Lista
+Punti valgono 1 punto. Il budget complessivo è 8.
+La v0.11 contava temporaneamente solo le bombe.
+La v0.10 ha stabilito il minimo del mazzo. Il mazzo contiene almeno 60 carte più il comandante.
+La v0.9 ha rimosso la regola dell’identità di colore.
 Contiene le decisioni di Fede sui punti aperti
 dalla v0.1 in poi; la v0.6 ha introdotto il comandante (sezione 8) e la copia
 singola per tutte le carte, la v0.7 ha fissato i comandanti vietati e tolto il
@@ -24,14 +28,15 @@ conservate in fondo, nella sezione storica.
 
 ## 1. Costruzione del mazzo
 
-- **1.1 Dimensioni:** almeno 60 carte nel mazzo, **comandante compreso**
-  (sezione 8), e al massimo 15 di sideboard. Tutti i limiti si contano sulle
-  **75 carte complessive**.
+- **1.1 Dimensioni:** almeno **60 carte nel mazzo principale**, più
+  **1 comandante** (sezione 8), per un minimo di **61 carte totali**. Il
+  sideboard è facoltativo e contiene al massimo 15 carte. I limiti di copie,
+  bombe e punti si applicano all’insieme di mazzo, comandante e sideboard.
 - **1.2 Copie: copia singola per tutte le carte** (creature, magie,
   artefatti, incantesimi, terre non base, bombe). Solo le terre base sono
   senza limite. Ogni mazzo è un miscuglio di carte diverse, come in Commander.
-- **1.5 Terre:** il deck builder parte da **23 terre base** su 60 (il
-  comandante più 36 slot per il resto). Si può sostituire una terra base con
+- **1.5 Terre:** il deck builder parte da **23 terre base** nelle 60 carte
+  del mazzo principale (37 slot per il resto, più il comandante a parte). Si può sostituire una terra base con
   una terra non base, per esempio una Foresta con Gaea's Cradle.
   **[DA DECIDERE]** se 23 terre è una regola fissa o solo il punto di partenza.
 - **1.3 Mono colore:** sono ammesse le carte del **colore scelto** e le
@@ -55,66 +60,47 @@ conservate in fondo, nella sezione storica.
 
 ## 3. Le bombe (carte moderne)
 
-- **3.1 Numero:** al massimo **6 bombe** per mazzo, sulle 75 (per ora).
+- **3.1 Numero:** al massimo **6 bombe** in totale tra mazzo e sideboard (per ora).
 - **3.2 Copia singola:** ogni bomba si mette **una volta sola**.
-- **3.3 Forza:** le bombe pagano i punti della Lista Punti come tutte le altre
-  carte (regola 4): quelle in lista il loro valore, le altre il minimo
-  automatico della regola 4.4.
+- **3.3 Punti:** ogni bomba costa **1 punto** (regola 4).
 
 ## 4. Lista Punti: il power level
 
 Il prezzo non è più un parametro. La forza si misura con una lista curata,
 sul modello del Canadian Highlander.
 
-- **4.1 Budget:** ogni mazzo ha **8 punti** sulle 75. Tarato sul mazzo di
-  Fede: la sua prima configurazione completa vale esattamente 8. Il gruppo
-  può rivederlo dopo le prime serate.
-- **4.2 Costo:** ogni copia di una carta in lista costa i punti indicati,
-  classica o moderna che sia. **Le carte che non sono in lista costano 0.**
-  I punti non si spalmano sulle 40 non-terre: la lista contiene solo le
-  carte più forti del formato (qualche decina), e il budget decide quante
-  di queste si possono mettere. Il resto del mazzo è libero.
-  - *Esempio, mono verde (v0.5):* Gaea's Cradle (3) + Sylvan Library (1) +
-    Thrun, Breaker of Silence (1) + Primeval Titan (1) + Vorinclex (1) +
-    Hexhaven Invigorator (1) = **8 punti**: è la prima configurazione di Fede.
-    Le altre ~30 non-terre (Ancient Ooze, Ravenous Baloth, Forgotten Ancient,
-    ecc.) costano 0.
-  - *Esempio storico della v0.3:* 2 Sylvan Library (2) + 1 Natural Order (2)
-    + 1 Tutore Terreno (1) + 2 bombe mitiche (1 + 1) = 7 punti.
-  - In pratica il budget obbliga a scegliere: o due-tre carte fortissime,
-    o tante carte "buone ma non rotte".
+- **4.1 Budget:** massimo **8 punti** complessivi tra mazzo principale,
+  comandante e sideboard.
+- **4.2 Costo:** ogni bomba moderna costa **1 punto**. Ogni carta classica
+  inclusa nella Lista Punti costa **1 punto**, per esempio Force of Will e
+  Gaea's Cradle. Tutte le altre classiche costano **0 punti**.
 - **4.3 Chi tiene la lista:** la lista è una sola, in questo documento. Una
   carta discussa si segnala prima della serata; chi cura la lista la valuta,
   la mette in lista con un motivo scritto oppure la lascia libera. Il gruppo
   può ribaltare la decisione a maggioranza. Una volta scritta, *quella è e
   ci si fida*. Dopo ogni serata si annota cosa ha rotto il gioco e la lista
   si aggiorna.
-- **4.4 Bombe: valore esplicito e minimo automatico** (v0.5):
-  - le bombe valutate sono nella **Lista Punti delle bombe** qui sotto:
-    **2** punti per quelle che decidono la partita da sole, **1** per quelle
-    forti, **0** per quelle oneste (una bomba a 0 occupa comunque uno dei
-    6 posti);
-  - una bomba **non in lista** di rarità **mitica**, o stampata per la prima
-    volta in un set **Modern Horizons**, costa **almeno 1 punto**; i due
-    minimi non si sommano;
-  - una bomba non in lista e non mitica costa 0 finché chi cura la lista non
-    la valuta (regola 4.3). Il deck builder la segnala come "da valutare".
-  - Motivo: il solo sovrapprezzo per rarità lasciava a 0 carte fortissime
-    come Thrun, Breaker of Silence (rara).
+- **4.4 Bombe:** il costo di 1 punto vale per ogni bomba, a prescindere
+  dalla rarità, dal set e dalle vecchie valutazioni. Con sei bombe si
+  possono includere al massimo due classiche in Lista Punti.
 - **4.5 Criterio per chi cura la lista** (non è una regola per i giocatori):
   una creatura è sospetta se ha forza + costituzione superiore a
   2 × costo di mana + 1 e in più un'abilità utile, oppure se genera vantaggio
   immediato (pescare, rimuovere, cercare) **e** resta un corpo efficiente.
 
-### Lista Punti (v0.2)
+### Lista Punti
 
-| Punti | Carte |
+Ogni carta classica qui elencata costa **1 punto**. I valori numerici
+della tabella sono storici. Le carte moderne già elencate qui, come
+Thoughtseize, valgono **1 punto in totale** come ogni altra bomba.
+
+| Punti storici | Carte |
 | --- | --- |
 | 3 | Anello Solare (Sol Ring), Balance (Bilancino), Tutore Demoniaco (Demonic Tutor), Survival of the Fittest, Show and Tell, Force of Will, Jitte di Umezawa (Umezawa's Jitte), Gaea's Cradle |
 | 2 | Tutore Vampirico (Vampiric Tutor), Cappa delle Profezie Sensei (Sensei's Divining Top), Strip Mine, Wasteland, Armageddon, Fossato (Moat), Crogiolo dei Mondi (Crucible of Worlds), Scettro Isocrono (Isochron Scepter), Natural Order, Hymn to Tourach, Land Tax, Opposition, Winter Orb, Orcish Bowmasters, Sheoldred, the Apocalypse |
 | 1 | Tutore Illuminato (Enlightened Tutor), Tutore Terreno (Worldly Tutor), Manipolatore Glaciale (Icy Manipulator), Swords to Plowshares, Sylvan Library, Brainstorm, Dark Ritual, Thoughtseize, Fatal Push |
 
-### Lista Punti delle bombe (v0.5, 2026-11-12)
+### Valutazioni storiche delle bombe (v0.5, 2026-11-12)
 
 Valutate finora le bombe verdi e incolori del mazzo di Fede e delle sue
 configurazioni. Le bombe degli altri colori si aggiungono quando gli amici
@@ -175,11 +161,12 @@ le propongono.
 ## 8. Il comandante (v0.6)
 
 Proposto dagli amici di Fede al primo confronto. Si usano le meccaniche di
-Commander, adattate a un mazzo da 60 carte.
+Commander, adattate a un mazzo di almeno 60 carte più il comandante.
 
 - **8.1 Chi può esserlo:** una **creatura classica**, leggendaria o no
   (regola 2.1, quindi mai una bomba), del **colore effettivo del mazzo**
-  secondo la regola 1.3. Il comandante fa parte delle 60 carte.
+  secondo la regola 1.3. Il comandante si aggiunge alle almeno 60 carte
+  del mazzo principale.
 - **8.2 Zona di comando:** a inizio partita il comandante è nella zona di
   comando e da lì si può lanciare. Ogni volta che lo lanci dalla zona di
   comando costa **{2} in più per ogni volta che l'hai già lanciato da lì**
@@ -290,6 +277,51 @@ Commander, adattate a un mazzo da 60 carte.
   Master Decoy (25 in tutto); altri si valuteranno dopo le prime partite.
 
 ## Sezione storica
+
+### Regole sui punti superate dalla v0.12
+
+- **4.1 Budget:** ogni mazzo ha **8 punti** per le bombe nel mazzo e
+  nel sideboard. Tarato sul mazzo di
+  Fede: la sua prima configurazione completa vale esattamente 8. Il gruppo
+  può rivederlo dopo le prime serate.
+- **4.2 Costo:** si sommano solo i punti delle bombe, usando i valori in
+  lista e i minimi automatici della regola 4.4. I valori delle carte
+  classiche sono sospesi e conservati in tabella.
+  I punti non si spalmano sulle 40 non-terre: la lista contiene solo le
+  carte più forti del formato (qualche decina), e il budget decide quante
+  di queste si possono mettere. Il resto del mazzo è libero.
+  - *Esempio storico, mono verde (v0.5):* Gaea's Cradle (3) + Sylvan Library (1) +
+    Thrun, Breaker of Silence (1) + Primeval Titan (1) + Vorinclex (1) +
+    Hexhaven Invigorator (1) = **8 punti**: è la prima configurazione di Fede.
+    Le altre ~30 non-terre (Ancient Ooze, Ravenous Baloth, Forgotten Ancient,
+    ecc.) costano 0.
+  - *Esempio storico della v0.3:* 2 Sylvan Library (2) + 1 Natural Order (2)
+    + 1 Tutore Terreno (1) + 2 bombe mitiche (1 + 1) = 7 punti.
+  - In pratica il budget obbliga a scegliere: o due-tre carte fortissime,
+    o tante carte "buone ma non rotte".
+- **4.4 Bombe: valore esplicito e minimo automatico** (v0.5):
+  - le bombe valutate sono nella **Lista Punti delle bombe** qui sotto:
+    **2** punti per quelle che decidono la partita da sole, **1** per quelle
+    forti, **0** per quelle oneste (una bomba a 0 occupa comunque uno dei
+    6 posti);
+  - una bomba **non in lista** di rarità **mitica**, o stampata per la prima
+    volta in un set **Modern Horizons**, costa **almeno 1 punto**; i due
+    minimi non si sommano;
+  - una bomba non in lista e non mitica costa 0 finché chi cura la lista non
+    la valuta (regola 4.3). Il deck builder la segnala come "da valutare".
+  - Motivo: il solo sovrapprezzo per rarità lasciava a 0 carte fortissime
+    come Thrun, Breaker of Silence (rara).
+
+### Regola sui punti sospesa dalla v0.11
+
+- Fino alla v0.10 i punti si applicavano alle carte in lista, classiche
+  e moderne. I valori delle classiche restano documentati sopra.
+
+### Regole sulla dimensione superate dalla v0.10
+
+- Dalla v0.6 alla v0.9 il minimo era 60 carte incluso il comandante, con
+  massimo 15 carte di sideboard. I riferimenti alle 75 indicavano questa
+  configurazione.
 
 ### Regole della v0.8 superate dalla v0.9
 

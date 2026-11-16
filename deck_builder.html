@@ -7,7 +7,7 @@
 <title>Formato Bello — Deck Builder</title>
 <!--
   Formato Bello — Deck Builder (v0.5, 2026-11-12)
-  Regole e Lista Punti dal regolamento del Formato Bello v0.9: se il
+  Regole e Lista Punti dal regolamento del Formato Bello v0.12: se il
   regolamento cambia, aggiornare la sezione RULES qui sotto.
   Dati, immagini e simboli di mana: API pubblica di Scryfall (serve Internet).
   Non affiliato a Wizards of the Coast né a Scryfall.
@@ -228,11 +228,12 @@ h4.grp { margin: 14px 0 8px; font-size: 13px; text-transform: uppercase; letter-
 
 <script>
 "use strict";
-// ---------------------------------------------------------------- RULES (da REGOLAMENTO.md v0.9)
+// ---------------------------------------------------------------- RULES (da REGOLAMENTO.md v0.12)
 const RULES = {
-  version: "0.9",
+  version: "0.12",
+  maxSideboard: 15,
   cutoff: "2005-06-03",           // Liberatori di Kamigawa (Saviors of Kamigawa)
-  deckSize: 60,                   // comandante compreso (1.1)
+  deckSize: 61,                   // almeno 60 carte + 1 comandante (1.1)
   lands: 23,                      // punto di partenza (1.5)
   maxBombs: 6,                    // 3.1
   budget: 8,                      // 4.1
@@ -294,9 +295,7 @@ const BANNED_COMMANDERS = ["Rofellos, Llanowar Emissary", "Erayo, Soratami Ascen
   "Flametongue Kavu", "Nekrataal", "Master Decoy"];
 const APPROVE_COMMANDERS = [];
 const BANNED_SET = new Set(BANNED.map(n => n.toLowerCase()));
-const POINTS_MAP = new Map();
-for (const list of [POINTS, BOMB_POINTS])
-  for (const [p, names] of Object.entries(list)) for (const n of names) POINTS_MAP.set(n.toLowerCase(), +p);
+const POINTED_NAMES = new Set(Object.values(POINTS).flat().map(n => n.toLowerCase()));
 const front = name => name.split(" // ")[0];
 const SYMBOL_URL = s => `https://svgs.scryfall.io/card-symbols/${s.replace(/\//g, "")}.svg`;
 
@@ -305,7 +304,7 @@ const STORE_KEY = "formatoBelloDeck.v2", OLD_KEY = "formatoBelloDeck.v1";
 const STEPS = ["Colore", "Comandante", "Mazzo"];
 let S = freshState();
 function freshState() {
-  return { player: "", color: null, step: 0, commander: null, cards: [], lands: [],
+  return { player: "", color: null, step: 0, commander: null, cards: [], lands: [], sideboard: [],
            draftOn: false, draftShown: [], draftPack: null, view: "carte" };
 }
 // Mazzi del deck builder v0.4 e precedenti (10 creature, draft, bombe, aggiunte): tutto finisce tra le carte.
@@ -406,25 +405,25 @@ async function whyNone(text) {
 }
 
 // ---------------------------------------------------------------- DECK LOGIC
-function allCards() {
+function mainCards() {
   return [...(S.commander ? [{ ...S.commander, qty: 1, src: "comandante" }] : []),
           ...S.cards.map(c => ({ ...c, qty: c.qty || 1, src: "carta" })),
           ...S.lands.map(c => ({ ...c, src: "terra" }))];
 }
+function sideboardCards() {
+  return S.sideboard.map(c => ({ ...c, qty: c.qty || 1, src: "sideboard" }));
+}
+function sideboardTotal() { return sideboardCards().reduce((a, c) => a + c.qty, 0); }
+function allCards() { return [...mainCards(), ...sideboardCards()]; }
 function inDeck(name) { return allCards().some(c => c.name === name); }
 function qtyInDeck(name) { return allCards().filter(c => c.name === name).reduce((a, c) => a + c.qty, 0); }
-function total() { return allCards().reduce((a, c) => a + c.qty, 0); }
+function total() { return mainCards().reduce((a, c) => a + c.qty, 0); }
 function bombCount() { return allCards().filter(c => c.bomb).reduce((a, c) => a + c.qty, 0); }
+function totalPoints() { return allCards().reduce((sum, c) => sum + points(c).p * c.qty, 0); }
 function maxCopies(c) { return c.basic ? 99 : 1; }   // 1.2: copia singola, terre base libere
 function points(c) {
-  const key = c.name.toLowerCase();
-  const listed = POINTS_MAP.has(key);
-  let p = listed ? POINTS_MAP.get(key) : 0;
-  let auto = false;
-  // minimo automatico solo per le bombe non in lista; la stampa scelta per l'immagine
-  // non cambia i punti: contano rarità e set della prima stampa
-  if (!listed && c.bomb && (c.rarity === "mythic" || RULES.mhSets.includes(c.first_set || c.set)) && p < 1) { p = 1; auto = true; }
-  return { p, auto, listed };
+  const listed = c.bomb || POINTED_NAMES.has(c.name.toLowerCase());
+  return { p: listed ? 1 : 0, auto: false, listed };
 }
 function problems(c) {
   const out = [];
@@ -443,6 +442,7 @@ function needsApproval(c) {
 function commanderProblem(c) {
   if (!c) return "Manca il comandante";
   if (!c.creature) return "Non è una creatura";   // 8.1 v0.8: anche non leggendaria
+  if (S.sideboard.some(card => card.name === c.name)) return "È già in sideboard";
   if (c.bomb) return "Uscito dopo Liberatori di Kamigawa: il comandante deve essere classico";
   if (c.colors !== undefined && c.colors !== S.color) return "Non è del colore del mazzo";
   if (BANNED_COMMANDERS.includes(front(c.name))) return "Vietato come comandante (8.3)";
@@ -459,8 +459,10 @@ function blockReason(c, opts) {
   const p = problems(c);
   if (p.length) return "Vietata: " + p.join(", ");
   if (S.commander && c.name === S.commander.name) return "È il tuo comandante";
-  if (!c.basic && inDeck(c.name)) return "Già nel mazzo (copia singola)";
-  if (c.bomb && bombCount() >= RULES.maxBombs) return `Hai già ${RULES.maxBombs} bombe`;
+  if (opts.sideboard && sideboardTotal() >= RULES.maxSideboard) return "Sideboard pieno";
+  if (!c.basic && inDeck(c.name)) return "Già nel mazzo o nel sideboard (copia singola)";
+  if (c.bomb && bombCount() >= RULES.maxBombs) return `Hai già ${RULES.maxBombs} bombe tra mazzo e sideboard`;
+  if (points(c).p && totalPoints() + points(c).p > RULES.budget) return `Supereresti il limite di ${RULES.budget} punti`;
   return "";
 }
 function addCard(c) {
@@ -602,7 +604,7 @@ function viewColor(v) {
   const grid = el("div", { class: "colors" });
   for (const [k, c] of Object.entries(COLORS)) {
     grid.append(el("button", { class: "color" + (S.color === k ? " on" : ""), style: { "--glow": c.glow }, title: c.name, onclick: () => {
-      if (S.color && S.color !== k && (S.commander || S.cards.length) &&
+      if (S.color && S.color !== k && (S.commander || S.cards.length || S.sideboard.length) &&
           !confirm("Cambiando colore si svuota il mazzo. Continuare?")) return;
       if (S.color !== k) { const pl = S.player; S = freshState(); S.player = pl; }
       S.color = k; save(); render();
@@ -697,6 +699,34 @@ function changeLand(name, delta) {
 function deckSearchOpts() {
   return { title: "Aggiungi una carta", filters: `c<=${S.color.toLowerCase()}`, keepOpen: true, onPick: c => addCard(c) && (render(), true) };
 }
+function sideboardSearchOpts() {
+  return { ...deckSearchOpts(), title: "Aggiungi al sideboard", sideboard: true, onPick: c => {
+    S.sideboard.push({ ...c, qty: 1 });
+    save(); render(); return true;
+  } };
+}
+function sideboardPanel() {
+  const count = sideboardTotal();
+  const p = el("section", { class: "panel" },
+    ptitle("Sideboard", `${count}/${RULES.maxSideboard}`, "Facoltativo. Il limite di sei bombe e il budget dei punti valgono per mazzo e sideboard insieme."));
+  const grid = el("div", { class: "slots" });
+  for (const [i, c] of sideboardCards().entries()) {
+    const slot = filledSlot(c, () => {
+      if (c.qty > 1) S.sideboard[i].qty--;
+      else S.sideboard.splice(i, 1);
+      save(); render();
+    });
+    if (c.qty > 1) slot.append(el("span", { class: "ptb" }, `${c.qty} copie`));
+    grid.append(slot);
+  }
+  for (let i = count; i < RULES.maxSideboard; i++) {
+    const label = `Aggiungi al sideboard, slot ${i + 1}`;
+    grid.append(el("button", { class: "slot", title: label, "aria-label": label,
+      onclick: () => openSearch(sideboardSearchOpts()) }, "+"));
+  }
+  p.append(grid);
+  return p;
+}
 function groupsOf(cards) {
   return [
     ["Creature", cards.filter(c => c.creature && !c.bomb && c.src !== "comandante")],
@@ -706,11 +736,11 @@ function groupsOf(cards) {
   ];
 }
 function viewDeck(v) {
-  const cards = allCards();
+  const cards = mainCards();
   const tot = total(), bombs = bombCount();
   const lands = cards.filter(c => c.land).reduce((a, c) => a + c.qty, 0);
   const creatures = cards.filter(c => c.creature).reduce((a, c) => a + c.qty, 0);
-  const pts = cards.reduce((a, c) => a + points(c).p * c.qty, 0);
+  const pts = totalPoints();
   const missing = Math.max(0, RULES.deckSize - tot);
 
   const p = el("section", { class: "panel" },
@@ -719,8 +749,8 @@ function viewDeck(v) {
   p.append(el("div", { class: "summary" },
     stat(`${tot}/${RULES.deckSize}`, "carte, comandante compreso", tot >= RULES.deckSize ? "ok" : "warn"),
     stat(creatures, "creature"), stat(lands, "terre"),
-    stat(`${bombs}/${RULES.maxBombs}`, "bombe", bombs > RULES.maxBombs ? "bad" : ""),
-    stat(`${pts}/${RULES.budget}`, "punti", pts > RULES.budget ? "bad" : "")));
+    stat(`${bombs}/${RULES.maxBombs}`, "bombe totali", bombs > RULES.maxBombs ? "bad" : ""),
+    stat(`${pts}/${RULES.budget}`, "punti totali", pts > RULES.budget ? "bad" : "")));
   // comandante in evidenza
   if (S.commander) {
     const c = S.commander, why = commanderProblem(c);
@@ -744,7 +774,8 @@ function viewDeck(v) {
   v.append(p);
   if (S.draftOn) v.append(draftPanel(missing));
   v.append(S.view === "lista" ? listPanel(cards) : cardsPanel(cards));
-  v.append(checksPanel(cards, tot, bombs, pts));
+  v.append(sideboardPanel());
+  v.append(checksPanel(allCards(), tot, bombs, pts));
   v.append(el("section", { class: "panel" }, ptitle("Salva e condividi", null, "Il mazzo resta salvato solo in questo browser. Per mandarlo a Fede usa «Esporta per Fede»; con «Importa .json» lo riprendi su un altro computer."),
     el("div", { class: "row" },
       el("button", { class: "btn ghost", onclick: () => exportTxt() }, "Esporta lista (.txt)"),
@@ -837,7 +868,8 @@ function checksPanel(cards, tot, bombs, pts) {
   ul.append(li(!cw, cw ? "Comandante: " + cw.toLowerCase() : `Comandante: ${S.commander.name}`));
   if (S.commander && APPROVE_COMMANDERS.includes(front(S.commander.name))) ul.append(li("warn", "Il comandante va presentato al gruppo (8.3)"));
   ul.append(li(tot >= RULES.deckSize, `Carte: ${tot} (minimo ${RULES.deckSize}, comandante compreso)`));
-  ul.append(li(bombs <= RULES.maxBombs, `Bombe: ${bombs} (massimo ${RULES.maxBombs})`));
+  ul.append(li(sideboardTotal() <= RULES.maxSideboard, `Sideboard: ${sideboardTotal()} (massimo ${RULES.maxSideboard})`));
+  ul.append(li(bombs <= RULES.maxBombs, `Bombe tra mazzo e sideboard: ${bombs} (massimo ${RULES.maxBombs})`));
   const over = cards.filter(c => c.qty > maxCopies(c));
   ul.append(li(!over.length, over.length ? "Più di una copia: " + over.map(c => `${c.qty}× ${c.name}`).join(", ") : "Copia singola per tutte le carte (terre base escluse)"));
   const names = cards.filter(c => !c.basic).map(c => c.name);
@@ -848,8 +880,6 @@ function checksPanel(cards, tot, bombs, pts) {
   const appr = cards.filter(needsApproval);
   if (appr.length) ul.append(li("warn", "Protezioni da far approvare al gruppo: " + appr.map(c => c.name).join(", ")));
   ul.append(li(pts <= RULES.budget, `Punti: ${pts} su ${RULES.budget}`));
-  const unrated = cards.filter(c => c.bomb && !points(c).listed);
-  if (unrated.length) ul.append(li("warn", "Bombe non ancora nella Lista Punti, da valutare con Fede: " + unrated.map(c => c.name).join(", ")));
   return el("section", { class: "panel" },
     ptitle("Controlli", null, `Regole dal regolamento v${RULES.version}. Quando hai finito, esporta il .json e mandalo a Fede: controlla i punti e prepara le proxy da stampare.`), ul);
 }
@@ -922,11 +952,12 @@ function draftPanel(missing) {
 
 // ---------------------------------------------------------------- EXPORT / IMPORT
 function deckLines() {
-  const cards = allCards();
+  const cards = mainCards();
   const sec = (label, list) => list.length ? [`// ${label} (${list.reduce((a, c) => a + c.qty, 0)})`, ...list.map(c => `${c.qty} ${c.name}`), ""] : [];
   return [`// Formato Bello — mazzo di ${S.player || "?"} — ${COLORS[S.color].name} — ${new Date().toISOString().slice(0, 10)}`, "",
     ...sec("Comandante", cards.filter(c => c.src === "comandante")),
-    ...groupsOf(cards).flatMap(([label, list]) => sec(label, list))].join("\n");
+    ...groupsOf(cards).flatMap(([label, list]) => sec(label, list)),
+    ...sec("Sideboard", sideboardCards())].join("\n");
 }
 function download(name, text, type) {
   const a = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
@@ -940,7 +971,7 @@ function exportJson() {
     rarity: c.rarity, points: points(c).p, scryfall: c.uri }));
   download(fileBase() + ".json", JSON.stringify({ format: "Formato Bello", rules_version: RULES.version,
     exported_at: new Date().toISOString(), player: S.player, color: S.color,
-    commander: S.commander ? S.commander.name : null, total: total(), cards, state: S }, null, 2), "application/json");
+    commander: S.commander ? S.commander.name : null, total: total(), sideboard_total: sideboardTotal(), cards, state: S }, null, 2), "application/json");
 }
 function copyList() {
   navigator.clipboard.writeText(deckLines()).then(() => toast("Lista copiata negli appunti."), () => toast("Copia non riuscita: usa Esporta lista.", true));
@@ -1013,7 +1044,7 @@ async function loadPrints() {
 // Cambia solo l'aspetto (immagine e stampa per le proxy); colore, bomba e punti restano quelli della carta.
 function applyPrint(name, p) {
   const patch = { img: p.img, back: p.back, set: p.set, set_name: p.set_name, number: p.number, uri: p.uri, lang: p.lang, print_released: p.released };
-  for (const c of [S.commander, ...S.cards, ...S.lands])
+  for (const c of [S.commander, ...S.cards, ...S.lands, ...S.sideboard])
     if (c && c.name === name) { if (!c.first_set) c.first_set = c.set; Object.assign(c, patch); }
   save();
 }
@@ -1077,7 +1108,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && modalOpts)
 
 // Mazzi salvati con versioni vecchie: recupera il retro delle carte a due facce
 async function upgradeBacks() {
-  const list = [S.commander, ...S.cards].filter(Boolean);
+  const list = [S.commander, ...S.cards, ...S.sideboard].filter(Boolean);
   const todo = list.filter(c => c.back === undefined && / \/\/ /.test(c.type) && c.set && c.number);
   for (const c of todo) {
     try {

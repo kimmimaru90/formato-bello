@@ -21,11 +21,10 @@ comandante e qualche carta moderna in dosi controllate.
   {2} in più; se va nel cimitero o in esilio torna nella zona di comando.
   Niente danno da comandante. Alcuni comandanti sono vietati (regola 8.3).
 - **Copia singola:** ogni carta una volta sola, tranne le terre base.
-- **Mazzo:** almeno 60 carte, comandante compreso.
-- **Bombe:** al massimo 6 carte moderne (uscite dopo Liberatori).
-- **Lista Punti:** le carte più forti costano punti; ogni mazzo ne ha **8**.
-  Anche le bombe hanno il loro valore (2, 1 o 0); quelle non ancora
-  valutate costano almeno 1 punto se sono mitiche o dei set Modern Horizons.
+- **Mazzo:** almeno 60 carte più il comandante. Sideboard facoltativo fino a 15 carte.
+- **Bombe:** massimo 6 tra mazzo e sideboard. Ogni bomba moderna vale 1 punto.
+- **Lista Punti:** ogni classica elencata vale 1 punto. Massimo 8 punti
+  complessivi tra mazzo, comandante e sideboard.
 - **Vietati:** planeswalker, combo che vincono in un turno, carte "vinci la
   partita", posta, set burloni, compagni e la banlist del regolamento.
 - Si gioca con le proxy, preferibilmente con il layout dell'epoca.
