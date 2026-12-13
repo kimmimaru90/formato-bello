@@ -6,10 +6,11 @@
 <meta name="color-scheme" content="dark">
 <title>Formato Bello — Deck Builder</title>
 <!--
-  Formato Bello — Deck Builder (v0.5, 2026-11-12)
+  Formato Bello — Deck Builder (v0.6, 2026-12-13: riserve per stampa e PDF da stampare)
   Regole e Lista Punti dal regolamento del Formato Bello v0.12: se il
   regolamento cambia, aggiornare la sezione RULES qui sotto.
   Dati, immagini e simboli di mana: API pubblica di Scryfall (serve Internet).
+  PDF di stampa: jsPDF 2.5.1 da cdnjs, caricato solo quando si preme «Prepara stampa».
   Non affiliato a Wizards of the Coast né a Scryfall.
   Lo stato del mazzo resta solo nel browser di chi lo usa (localStorage).
 -->
@@ -200,6 +201,16 @@ h4.grp { margin: 14px 0 8px; font-size: 13px; text-transform: uppercase; letter-
   .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .stat b { font-size: 18px; }
 }
+details.reserves > summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; list-style: none; }
+details.reserves > summary::-webkit-details-marker { display: none; }
+details.reserves > summary::before { content: "▸"; color: var(--cyan); font-size: 16px; transition: transform .15s; }
+details.reserves[open] > summary::before { transform: rotate(90deg); }
+details.reserves > summary h2 { margin: 0; font-size: 19px; font-family: "Cinzel", Georgia, serif; letter-spacing: .03em; }
+details.reserves > summary .count { color: var(--yellow); font-weight: 700; }
+details.reserves > summary .count.bad { color: var(--bad); }
+details.reserves > summary .muted { font-size: 13px; }
+details.reserves[open] > summary { margin-bottom: 8px; }
+.sel { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--input); color: var(--ink); }
 @media (hover: none) { .preview { display: none !important; } }
 </style>
 </head>
@@ -304,12 +315,17 @@ const STORE_KEY = "formatoBelloDeck.v2", OLD_KEY = "formatoBelloDeck.v1";
 const STEPS = ["Colore", "Comandante", "Mazzo"];
 let S = freshState();
 function freshState() {
-  return { player: "", color: null, step: 0, commander: null, cards: [], lands: [], sideboard: [],
+  return { player: "", color: null, step: 0, commander: null, cards: [], lands: [], sideboard: [], reserves: [],
            draftOn: false, draftShown: [], draftPack: null, view: "carte" };
 }
 // Mazzi del deck builder v0.4 e precedenti (10 creature, draft, bombe, aggiunte): tutto finisce tra le carte.
+// I mazzi esportati prima della v0.6 non hanno le riserve per stampa: partono con la sezione vuota.
 function migrate(o) {
-  if (!o || o.cards) return Object.assign(freshState(), o || {});
+  if (!o || o.cards) {
+    const n = Object.assign(freshState(), o || {});
+    if (!Array.isArray(n.reserves)) n.reserves = [];
+    return n;
+  }
   const n = freshState();
   n.player = o.player || ""; n.color = o.color || null; n.draftShown = o.draftShown || [];
   n.cards = [...(o.picked || []), ...(o.draft || []), ...(o.bombs || [])].map(c => ({ ...c, qty: 1 }))
@@ -414,6 +430,15 @@ function sideboardCards() {
   return S.sideboard.map(c => ({ ...c, qty: c.qty || 1, src: "sideboard" }));
 }
 function sideboardTotal() { return sideboardCards().reduce((a, c) => a + c.qty, 0); }
+// Riserve per stampa: carte di scorta da stampare per fare prove. Non fanno parte del mazzo,
+// quindi non contano per carte, bombe e punti; una carta che entra nel mazzo esce dalle riserve.
+const MAX_RESERVES = 10;
+function reserveCards() { return (S.reserves || []).map(c => ({ ...c, qty: 1, src: "riserva" })); }
+function inReserves(name) { return (S.reserves || []).some(c => c.name === name); }
+function dropFromReserves(name) {
+  const i = (S.reserves || []).findIndex(c => c.name === name);
+  if (i >= 0) { S.reserves.splice(i, 1); toast(`${name} spostata dalle riserve al mazzo`); }
+}
 function allCards() { return [...mainCards(), ...sideboardCards()]; }
 function inDeck(name) { return allCards().some(c => c.name === name); }
 function qtyInDeck(name) { return allCards().filter(c => c.name === name).reduce((a, c) => a + c.qty, 0); }
@@ -459,6 +484,13 @@ function blockReason(c, opts) {
   const p = problems(c);
   if (p.length) return "Vietata: " + p.join(", ");
   if (S.commander && c.name === S.commander.name) return "È il tuo comandante";
+  if (opts.reserve) {
+    if (c.basic) return "Le terre base si stampano con il mazzo";
+    if (inReserves(c.name)) return "Già tra le riserve";
+    if (inDeck(c.name)) return "Già nel mazzo o nel sideboard";
+    if (S.reserves.length >= MAX_RESERVES) return `Riserve piene (${MAX_RESERVES})`;
+    return "";
+  }
   if (opts.sideboard && sideboardTotal() >= RULES.maxSideboard) return "Sideboard pieno";
   if (!c.basic && inDeck(c.name)) return "Già nel mazzo o nel sideboard (copia singola)";
   if (c.bomb && bombCount() >= RULES.maxBombs) return `Hai già ${RULES.maxBombs} bombe tra mazzo e sideboard`;
@@ -471,6 +503,7 @@ function addCard(c) {
     if (l) l.qty++; else S.lands.push({ ...c, qty: 1 });
   } else {
     if (inDeck(c.name)) return false;
+    dropFromReserves(c.name);
     S.cards.push({ ...c, qty: 1 });
   }
   save(); return true;
@@ -701,9 +734,41 @@ function deckSearchOpts() {
 }
 function sideboardSearchOpts() {
   return { ...deckSearchOpts(), title: "Aggiungi al sideboard", sideboard: true, onPick: c => {
+    dropFromReserves(c.name);
     S.sideboard.push({ ...c, qty: 1 });
     save(); render(); return true;
   } };
+}
+function reserveSearchOpts() {
+  return { ...deckSearchOpts(), title: "Aggiungi alle riserve per stampa", reserve: true, onPick: c => {
+    S.reserves.push({ ...c, qty: 1 });
+    save(); render(); return true;
+  } };
+}
+let reservesOpen = false;   // collassata a ogni apertura della pagina; resta aperta mentre si aggiungono carte
+function reservesPanel() {
+  const n = S.reserves.length;
+  const d = el("details", { class: "panel reserves" });
+  d.open = reservesOpen;
+  d.addEventListener("toggle", () => { reservesOpen = d.open; });
+  d.append(el("summary", {}, el("h2", {}, "Riserve per stampa"), el("span", { class: "count" + (n > MAX_RESERVES ? " bad" : "") }, `${n}/${MAX_RESERVES}`),
+    el("span", { class: "muted" }, "carte di scorta per fare prove: non fanno parte del mazzo")));
+  d.append(el("p", { class: "muted", style: "margin:4px 0 12px" },
+    "Fino a dieci carte in più da stampare insieme al mazzo, per provarle al tavolo. Non contano per carte, bombe e punti; se ne metti una nel mazzo o nel sideboard, esce da qui."));
+  if (n > MAX_RESERVES) d.append(el("p", { class: "bad", style: "margin:0 0 12px" },
+    `✗ Sono ${n}: togline ${n - MAX_RESERVES} con la × per arrivare a ${MAX_RESERVES}.`));
+  const grid = el("div", { class: "slots" });
+  S.reserves.forEach((c, i) => {
+    const slot = filledSlot(c, () => { S.reserves.splice(i, 1); save(); render(); });
+    grid.append(slot);
+  });
+  for (let i = n; i < MAX_RESERVES; i++) {
+    const label = `Aggiungi alle riserve, slot ${i + 1}`;
+    grid.append(el("button", { class: "slot", title: label, "aria-label": label,
+      onclick: () => { reservesOpen = true; openSearch(reserveSearchOpts()); } }, "+"));
+  }
+  d.append(grid);
+  return d;
 }
 function sideboardPanel() {
   const count = sideboardTotal();
@@ -776,8 +841,9 @@ function viewDeck(v) {
   v.append(S.view === "lista" ? listPanel(cards) : cardsPanel(cards));
   v.append(sideboardPanel());
   v.append(checksPanel(allCards(), tot, bombs, pts));
-  v.append(el("section", { class: "panel" }, ptitle("Salva e condividi", null, "Il mazzo resta salvato solo in questo browser. Per mandarlo a Fede usa «Esporta per Fede»; con «Importa .json» lo riprendi su un altro computer."),
+  v.append(el("section", { class: "panel" }, ptitle("Salva e condividi", null, "Il mazzo resta salvato solo in questo browser. Per mandarlo a Fede usa «Esporta per Fede»; con «Importa .json» lo riprendi su un altro computer. «Prepara stampa» crea un PDF A4 a colori con nove carte per pagina, da ritagliare e mettere nelle bustine."),
     el("div", { class: "row" },
+      el("button", { class: "btn", onclick: () => openPrintDialog() }, "🖨 Prepara stampa"),
       el("button", { class: "btn ghost", onclick: () => exportTxt() }, "Esporta lista (.txt)"),
       el("button", { class: "btn", onclick: () => exportJson() }, "Esporta per Fede (.json)"),
       el("button", { class: "btn ghost", onclick: () => copyList() }, "Copia lista"),
@@ -785,6 +851,7 @@ function viewDeck(v) {
       el("button", { class: "btn danger", onclick: () => {
         if (confirm("Ricominciare da capo? Il mazzo attuale verrà cancellato da questo browser.")) { S = freshState(); save(); render(); }
       } }, "Ricomincia"))));
+  v.append(reservesPanel());
 }
 function cardsPanel(cards) {
   const p = el("section", { class: "panel" });
@@ -957,7 +1024,8 @@ function deckLines() {
   return [`// Formato Bello — mazzo di ${S.player || "?"} — ${COLORS[S.color].name} — ${new Date().toISOString().slice(0, 10)}`, "",
     ...sec("Comandante", cards.filter(c => c.src === "comandante")),
     ...groupsOf(cards).flatMap(([label, list]) => sec(label, list)),
-    ...sec("Sideboard", sideboardCards())].join("\n");
+    ...sec("Sideboard", sideboardCards()),
+    ...sec("Riserve per stampa, fuori dal mazzo", reserveCards())].join("\n");
 }
 function download(name, text, type) {
   const a = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
@@ -965,13 +1033,138 @@ function download(name, text, type) {
 }
 function fileBase() { return `FormatoBello_${(S.player || "mazzo").replace(/[^\w-]+/g, "_")}_${S.color}`; }
 function exportTxt() { download(fileBase() + ".txt", deckLines(), "text/plain"); }
+// Le riserve stanno in "print_reserves" e in state.reserves, mai in "cards": chi legge i file vecchi
+// (o conta le carte del mazzo da "cards") non vede differenze.
 function exportJson() {
-  const cards = allCards().map(c => ({ qty: c.qty, name: c.name, name_it: c.it || "", section: c.src, bomb: c.bomb,
+  const row = c => ({ qty: c.qty, name: c.name, name_it: c.it || "", section: c.src, bomb: c.bomb,
     creature: c.creature, set: c.set, collector_number: c.number, released: c.released,
-    rarity: c.rarity, points: points(c).p, scryfall: c.uri }));
+    rarity: c.rarity, points: points(c).p, scryfall: c.uri });
+  const cards = allCards().map(row);
   download(fileBase() + ".json", JSON.stringify({ format: "Formato Bello", rules_version: RULES.version,
     exported_at: new Date().toISOString(), player: S.player, color: S.color,
-    commander: S.commander ? S.commander.name : null, total: total(), sideboard_total: sideboardTotal(), cards, state: S }, null, 2), "application/json");
+    commander: S.commander ? S.commander.name : null, total: total(), sideboard_total: sideboardTotal(), cards,
+    print_reserves: reserveCards().map(row), state: S }, null, 2), "application/json");
+}
+
+// ---------------------------------------------------------------- STAMPA (PDF A4, 3×3 carte)
+const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+const JSPDF_SRI = "sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk";
+const PRINT_SIZES = [["63x88", "63 × 88 mm, come una carta vera"], ["62x87", "62 × 87 mm, 1 mm in meno"],
+  ["61x86", "61 × 86 mm, 2 mm in meno: entra bene nella bustina"], ["60x85", "60 × 85 mm, 3 mm in meno"]];
+function loadJsPDF() {
+  if (window.jspdf) return Promise.resolve();
+  return new Promise((ok, ko) => {
+    const s = document.createElement("script");
+    s.src = JSPDF_URL; s.integrity = JSPDF_SRI; s.crossOrigin = "anonymous";
+    s.onload = () => ok(); s.onerror = () => ko(new Error("libreria PDF non caricata (serve Internet)"));
+    document.head.append(s);
+  });
+}
+// Le carte da stampare, una per copia; il retro delle carte a due facce è una carta a parte, subito dopo.
+function printList(o) {
+  const sortc = l => [...l].sort((a, b) => a.cmc - b.cmc || a.name.localeCompare(b.name));
+  const src = [...(S.commander ? [S.commander] : []), ...sortc(S.cards),
+    ...S.lands.filter(l => !l.basic || o.basics),
+    ...(o.side ? S.sideboard : []), ...(o.reserves ? S.reserves : [])];
+  const out = [];
+  for (const c of src) for (let i = 0; i < (c.qty || 1); i++) {
+    out.push({ name: c.name, img: c.img });
+    if (c.back) out.push({ name: c.name + " (retro)", img: c.back });
+  }
+  return out;
+}
+async function fetchImage(url) {
+  for (const u of [url.replace("/normal/", "/large/"), url]) {
+    try {
+      const r = await fetch(u, { mode: "cors" });
+      if (r.ok) return new Uint8Array(await r.arrayBuffer());
+    } catch (e) {}
+  }
+  return null;
+}
+async function makePdf(list, size, onProgress) {
+  await loadJsPDF();
+  const [w, h] = size.split("x").map(Number);
+  // immagini: una volta sola per indirizzo (es. le Forest), sei scaricamenti alla volta
+  const urls = [...new Set(list.map(c => c.img).filter(Boolean))];
+  const imgs = new Map(); let done = 0, next = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (next < urls.length) {
+      const u = urls[next++];
+      imgs.set(u, await fetchImage(u));
+      onProgress(`Scarico le immagini: ${++done}/${urls.length}`);
+    }
+  }));
+  onProgress("Compongo il PDF…");
+  const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+  const x0 = (210 - 3 * w) / 2, y0 = (297 - 3 * h) / 2;
+  const missing = [];
+  list.forEach((c, i) => {
+    const k = i % 9;
+    if (i && !k) doc.addPage();
+    if (!k) cutMarks(doc, x0, y0, w, h);
+    const x = x0 + (k % 3) * w, y = y0 + Math.floor(k / 3) * h;
+    const data = c.img && imgs.get(c.img);
+    if (data) doc.addImage(data, "JPEG", x, y, w, h, c.img, "NONE");
+    else {
+      missing.push(c.name);
+      doc.setDrawColor(120); doc.rect(x, y, w, h);
+      doc.setFontSize(11); doc.text(doc.splitTextToSize(c.name, w - 8), x + 4, y + 10);
+    }
+  });
+  return { doc, missing };
+}
+// Segni di taglio grigi fuori dalla griglia, in corrispondenza dei bordi delle carte
+function cutMarks(doc, x0, y0, w, h) {
+  doc.setDrawColor(150); doc.setLineWidth(0.2);
+  const x1 = x0 + 3 * w, y1 = y0 + 3 * h, L = 4, G = 1;
+  for (let i = 0; i <= 3; i++) {
+    const x = x0 + i * w, y = y0 + i * h;
+    doc.line(x, y0 - G - L, x, y0 - G); doc.line(x, y1 + G, x, y1 + G + L);
+    doc.line(x0 - G - L, y, x0 - G, y); doc.line(x1 + G, y, x1 + G + L, y);
+  }
+}
+function openPrintDialog() {
+  hidePreview();
+  const bg = el("div", { class: "modal-bg on" });
+  const close = () => { bg.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", esc);
+  const box = (label, on, extra) => {
+    const i = el("input", { type: "checkbox" }); i.checked = on;
+    return [i, el("label", { class: "optrow", style: "font-size:14px;color:var(--ink)" }, i, label, extra ? el("span", { class: "muted" }, extra) : null)];
+  };
+  const basics = S.lands.filter(l => l.basic).reduce((a, l) => a + l.qty, 0);
+  const [cBasics, lBasics] = box("Includi terre base", false, basics ? ` (${basics})` : "");
+  const [cSide, lSide] = box("Includi il sideboard", true, ` (${sideboardTotal()})`);
+  const [cRes, lRes] = box("Includi le riserve per stampa", true, ` (${S.reserves.length})`);
+  const sel = el("select", { class: "sel" }, ...PRINT_SIZES.map(([v, t]) => el("option", { value: v }, t)));
+  sel.value = "61x86";
+  const info = el("p", { class: "muted" }), status = el("div", { class: "status" });
+  const opts = () => ({ basics: cBasics.checked, side: cSide.checked, reserves: cRes.checked });
+  const upd = () => {
+    const n = printList(opts()).length;
+    info.textContent = `${n} carte da stampare su ${Math.ceil(n / 9)} fogli A4, a colori. Le carte a due facce hanno il retro come carta a parte.` +
+      (cRes.checked && S.reserves.length > MAX_RESERVES ? ` Attenzione: le riserve sono ${S.reserves.length}, più di ${MAX_RESERVES}.` : "");
+  };
+  [cBasics, cSide, cRes].forEach(i => i.addEventListener("change", upd)); upd();
+  const go = el("button", { class: "btn", onclick: async () => {
+    const list = printList(opts());
+    if (!list.length) { status.textContent = "Nessuna carta da stampare."; return; }
+    go.disabled = true;
+    try {
+      const { doc, missing } = await makePdf(list, sel.value, t => { status.textContent = t; });
+      doc.save(fileBase() + "_stampa.pdf");
+      status.textContent = missing.length ? `PDF pronto. Senza immagine (riquadro con il nome): ${missing.join(", ")}.` : "PDF pronto: controlla i download. Stampa al 100%, senza «adatta alla pagina».";
+    } catch (e) { status.textContent = "Errore: " + e.message; }
+    go.disabled = false;
+  } }, "Genera PDF");
+  bg.append(el("div", { class: "modal", role: "dialog", "aria-modal": "true", style: "width:min(560px,100%)" },
+    el("div", { class: "mhead" }, el("h2", {}, "Prepara stampa"), el("button", { class: "btn ghost", onclick: close }, "Chiudi")),
+    lBasics, lSide, lRes,
+    el("label", { class: "optrow", style: "font-size:14px;color:var(--ink)" }, "Dimensione delle carte ", sel),
+    info, el("div", { class: "row" }, go), status));
+  document.body.append(bg);
 }
 function copyList() {
   navigator.clipboard.writeText(deckLines()).then(() => toast("Lista copiata negli appunti."), () => toast("Copia non riuscita: usa Esporta lista.", true));
@@ -1044,7 +1237,7 @@ async function loadPrints() {
 // Cambia solo l'aspetto (immagine e stampa per le proxy); colore, bomba e punti restano quelli della carta.
 function applyPrint(name, p) {
   const patch = { img: p.img, back: p.back, set: p.set, set_name: p.set_name, number: p.number, uri: p.uri, lang: p.lang, print_released: p.released };
-  for (const c of [S.commander, ...S.cards, ...S.lands, ...S.sideboard])
+  for (const c of [S.commander, ...S.cards, ...S.lands, ...S.sideboard, ...S.reserves])
     if (c && c.name === name) { if (!c.first_set) c.first_set = c.set; Object.assign(c, patch); }
   save();
 }
@@ -1108,7 +1301,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && modalOpts)
 
 // Mazzi salvati con versioni vecchie: recupera il retro delle carte a due facce
 async function upgradeBacks() {
-  const list = [S.commander, ...S.cards, ...S.sideboard].filter(Boolean);
+  const list = [S.commander, ...S.cards, ...S.sideboard, ...S.reserves].filter(Boolean);
   const todo = list.filter(c => c.back === undefined && / \/\/ /.test(c.type) && c.set && c.number);
   for (const c of todo) {
     try {
