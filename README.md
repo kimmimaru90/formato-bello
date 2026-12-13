@@ -39,8 +39,16 @@ comandante e qualche carta moderna in dosi controllate.
    costa. Con il bottone 🖼 scegli l'immagine (la stampa) di ogni carta.
 4. Se vuoi una mano, premi **🎲 Modalità draft**: ti propone tre carte alla
    volta finché il mazzo non è pieno. Puoi saltare o uscire quando vuoi.
-5. Premi **Esporta per Fede (.json)** e manda il file a Fede: controlla i
-   punti e prepara le proxy da stampare.
+5. In fondo, nella sezione **Riserve per stampa** (chiusa all'inizio: clicca
+   sul titolo per aprirla), puoi mettere fino a 10 carte di scorta da stampare
+   per fare prove. Non fanno parte del mazzo e non contano per bombe e punti.
+6. Premi **Esporta per Fede (.json)** e manda il file a Fede: controlla i
+   punti.
+7. Con **🖨 Prepara stampa** crei un PDF A4 a colori con nove carte per
+   pagina, già nella misura giusta (di serie 61 × 86 mm, 2 mm meno di una
+   carta vera, per farla entrare nella bustina). Le terre base si includono
+   solo se lo chiedi. Stampa al 100%, senza «adatta alla pagina», e ritaglia
+   seguendo i segni grigi.
 
 Il mazzo resta salvato solo nel tuo browser: per riprenderlo altrove usa
 **Importa .json** (funziona anche con i file delle versioni precedenti).
