@@ -1,6 +1,8 @@
 # Formato Bello — Regolamento
 
-**Versione 0.12 — 2026-11-16.** Ogni bomba e ogni classica nella Lista
+**Versione 0.13 — 2026-12-17.** Le sette carte rimosse da Wizards nel 2020
+sono ammesse (regola 5.9).
+La v0.12 ha stabilito che ogni bomba e ogni classica nella Lista
 Punti valgono 1 punto. Il budget complessivo è 8.
 La v0.11 contava temporaneamente solo le bombe.
 La v0.10 ha stabilito il minimo del mazzo. Il mazzo contiene almeno 60 carte più il comandante.
@@ -139,6 +141,16 @@ le propongono.
   Thief of Crowns; Uro, Titan of Road and Sea; Dockside Extortionist; Hogaak,
   Arisen Necropolis; Murktide Regent. Molte sono multicolori, ma restano
   scritte per chiarezza.
+- **5.9 Carte rimosse da Wizards nel 2020 (v0.13):** sono **ammesse** come
+  tutte le altre classiche: Crusade (Crociata), Cleanse, Jihad, Imprison,
+  Invoke Prejudice, Pradesh Gypsies e Stone-Throwing Devils. Wizards le ha
+  bandite in tutti i formati ufficiali per il loro contenuto, ma la banlist
+  del Formato Bello è quella originale (5.8).
+  - **Come trovarle:** Scryfall le nasconde dalle ricerche normali. Il deck
+    builder le trova già (dalla v0.6.1). Su scryfall.com bisogna aggiungere
+    `include:extras` alla ricerca, per esempio `crusade include:extras`;
+    in alternativa si apre la pagina della carta cercando il nome esatto,
+    per esempio `!"Crusade"` insieme a `include:extras`.
 
 ## 6. Proxy e layout
 
@@ -275,6 +287,12 @@ Commander, adattate a un mazzo di almeno 60 carte più il comandante.
 - Vietati come comandante anche Royal Assassin, Prodigal Sorcerer, Grim
   Lavamancer, Mother of Runes, Archivist, Flametongue Kavu, Nekrataal e
   Master Decoy (25 in tutto); altri si valuteranno dopo le prime partite.
+
+## Decisioni di Fede (2026-12-17, sulle carte rimosse da Wizards)
+
+- Un amico non trovava Crusade nel deck builder: Scryfall nasconde le sette
+  carte rimosse da Wizards nel 2020. Fede ha deciso che restano **ammesse** e
+  che il regolamento deve dire come trovarle (regola 5.9, v0.13).
 
 ## Sezione storica
 
