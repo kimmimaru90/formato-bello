@@ -7,7 +7,7 @@
 <title>Formato Bello — Deck Builder</title>
 <!--
   Formato Bello — Deck Builder (v0.6.1, 2026-12-17: la ricerca trova anche le carte che Scryfall nasconde, es. Crusade)
-  Regole e Lista Punti dal regolamento del Formato Bello v0.12: se il
+  Regole e Lista Punti dal regolamento del Formato Bello v0.13: se il
   regolamento cambia, aggiornare la sezione RULES qui sotto.
   Dati, immagini e simboli di mana: API pubblica di Scryfall (serve Internet).
   PDF di stampa: jsPDF 2.5.1 da cdnjs, caricato solo quando si preme «Prepara stampa».
@@ -239,9 +239,9 @@ details.reserves[open] > summary { margin-bottom: 8px; }
 
 <script>
 "use strict";
-// ---------------------------------------------------------------- RULES (da REGOLAMENTO.md v0.12)
+// ---------------------------------------------------------------- RULES (da REGOLAMENTO.md v0.13)
 const RULES = {
-  version: "0.12",
+  version: "0.13",
   maxSideboard: 15,
   cutoff: "2005-06-03",           // Liberatori di Kamigawa (Saviors of Kamigawa)
   deckSize: 61,                   // almeno 60 carte + 1 comandante (1.1)
@@ -380,7 +380,7 @@ function toCard(c, itName) {
   };
 }
 // Scryfall nasconde di default alcune carte vere (Crusade, Cleanse, Jihad, Imprison, Invoke Prejudice,
-// Pradesh Gypsies, Stone-Throwing Devils, rimosse da Wizards nel 2020): include:extras le fa tornare,
+// Pradesh Gypsies, Stone-Throwing Devils, rimosse da Wizards nel 2020; ammesse, regola 5.9): include:extras le fa tornare,
 // gli altri filtri tolgono pedine, carte da collezione, intrighi, piani e vanguard che include:extras aggiunge.
 const EXTRAS = "include:extras -st:token -t:token -layout:art_series -layout:emblem -layout:scheme -layout:planar -layout:vanguard -is:memorabilia";
 const BASE = `game:paper -is:funny -t:planeswalker ${EXTRAS} prefer:oldest`;
