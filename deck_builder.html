@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>Formato Bello — Deck Builder</title>
 <!--
-  Formato Bello — Deck Builder (v0.6, 2026-12-13: riserve per stampa e PDF da stampare)
+  Formato Bello — Deck Builder (v0.6.1, 2026-12-17: la ricerca trova anche le carte che Scryfall nasconde, es. Crusade)
   Regole e Lista Punti dal regolamento del Formato Bello v0.12: se il
   regolamento cambia, aggiornare la sezione RULES qui sotto.
   Dati, immagini e simboli di mana: API pubblica di Scryfall (serve Internet).
@@ -379,7 +379,11 @@ function toCard(c, itName) {
     bomb: c.released_at > RULES.cutoff,
   };
 }
-const BASE = "game:paper -is:funny -t:planeswalker prefer:oldest";
+// Scryfall nasconde di default alcune carte vere (Crusade, Cleanse, Jihad, Imprison, Invoke Prejudice,
+// Pradesh Gypsies, Stone-Throwing Devils, rimosse da Wizards nel 2020): include:extras le fa tornare,
+// gli altri filtri tolgono pedine, carte da collezione, intrighi, piani e vanguard che include:extras aggiunge.
+const EXTRAS = "include:extras -st:token -t:token -layout:art_series -layout:emblem -layout:scheme -layout:planar -layout:vanguard -is:memorabilia";
+const BASE = `game:paper -is:funny -t:planeswalker ${EXTRAS} prefer:oldest`;
 function nameTerms(text) {
   return text.trim().split(/\s+/).filter(Boolean).map(w => w.replace(/["()]/g, "")).join(" ");
 }
@@ -390,7 +394,7 @@ async function searchByName(text, filters, era) {
   const terms = nameTerms(text);
   const [en, it] = await Promise.all([
     search(`${terms} ${filters} ${era || ""} ${BASE}`),
-    sf("/cards/search", { q: `${terms} lang:it ${filters}`, unique: "cards" }),
+    sf("/cards/search", { q: `${terms} lang:it ${filters} ${EXTRAS}`, unique: "cards" }),
   ]);
   const itNames = new Map();
   for (const c of it.data) itNames.set(c.name, c.printed_name || (c.card_faces && c.card_faces[0].printed_name) || "");
@@ -415,7 +419,7 @@ async function searchByName(text, filters, era) {
 // Quando una ricerca non trova nulla: la carta esiste ma è di un altro colore, o non esiste proprio?
 async function whyNone(text) {
   const terms = nameTerms(text);
-  const [en, it] = await Promise.all([search(`${terms} ${BASE}`), sf("/cards/search", { q: `${terms} lang:it`, unique: "cards" })]);
+  const [en, it] = await Promise.all([search(`${terms} ${BASE}`), sf("/cards/search", { q: `${terms} lang:it ${EXTRAS}`, unique: "cards" })]);
   const names = [...new Set([...en.data, ...it.data].map(c => c.name))];
   return names;
 }
