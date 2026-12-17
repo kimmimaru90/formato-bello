@@ -27,6 +27,10 @@ comandante e qualche carta moderna in dosi controllate.
   complessivi tra mazzo, comandante e sideboard.
 - **Vietati:** planeswalker, combo che vincono in un turno, carte "vinci la
   partita", posta, set burloni, compagni e la banlist del regolamento.
+- **Ammesse le carte rimosse da Wizards nel 2020** (Crusade, Cleanse, Jihad,
+  Imprison, Invoke Prejudice, Pradesh Gypsies, Stone-Throwing Devils). Il deck
+  builder le trova; su scryfall.com aggiungi `include:extras` alla ricerca,
+  per esempio `crusade include:extras`.
 - Si gioca con le proxy, preferibilmente con il layout dell'epoca.
 
 ## Come si usa il deck builder
